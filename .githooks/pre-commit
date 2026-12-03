@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Block commits that would publish machine-specific or secret information.
+#
+# Scans the staged tree (the index) for:
+#   * this machine's host names
+#   * private IPv4 addresses
+#   * private keys and common API token formats
+#   * extra patterns listed in ~/.config/dotfiles/forbidden-patterns
+#     (one extended regex per line, case-insensitive; kept outside the repo
+#     so the list itself is never published)
+#
+# Enabled by ./install.sh via `git config core.hooksPath .githooks`.
+# CI runs it too. Bypass a false positive with `git commit --no-verify`.
+set -u
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+found=0
+
+report() {
+  local reason=$1
+  shift
+  local hits
+  hits=$(git grep --cached -nI "$@" 2>/dev/null)
+  if [[ -n $hits ]]; then
+    echo "[forbidden: $reason]"
+    echo "$hits"
+    echo
+    found=1
+  fi
+}
+
+# Host names of this machine
+hosts=$(
+  {
+    hostname -s 2>/dev/null
+    [[ $(uname -s) == Darwin ]] && scutil --get LocalHostName 2>/dev/null
+  } | sort -u
+)
+for h in $hosts; do
+  [[ ${#h} -lt 4 || $h == localhost ]] && continue
+  report "host name '$h'" -iwF -e "$h"
+done
+
+# Private IPv4 addresses
+report "private IPv4 address" -E \
+  -e '(^|[^0-9.])10(\.[0-9]{1,3}){3}([^0-9.]|$)' \
+  -e '(^|[^0-9.])192\.168(\.[0-9]{1,3}){2}([^0-9.]|$)' \
+  -e '(^|[^0-9.])172\.(1[6-9]|2[0-9]|3[01])(\.[0-9]{1,3}){2}([^0-9.]|$)'
+
+# Secrets
+report "private key" -E -e '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+report "API token" -E \
+  -e 'gh[pousr]_[A-Za-z0-9]{36,}' \
+  -e 'github_pat_[A-Za-z0-9_]{22,}' \
+  -e 'sk-ant-[A-Za-z0-9_-]{20,}' \
+  -e 'sk-[A-Za-z0-9]{32,}' \
+  -e 'AKIA[0-9A-Z]{16}' \
+  -e 'xox[abprs]-[A-Za-z0-9-]{10,}'
+
+# Personal deny-list (not tracked)
+patterns_file="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/forbidden-patterns"
+if [[ -f $patterns_file ]]; then
+  while IFS= read -r p || [[ -n $p ]]; do
+    [[ -z $p || $p == \#* ]] && continue
+    report "pattern '$p'" -iE -e "$p"
+  done <"$patterns_file"
+fi
+
+if [[ $found -ne 0 ]]; then
+  echo "Commit blocked: the staged files contain machine-specific or secret information."
+  echo "Move it to an untracked local file (e.g. ~/.gitconfig.local, ~/.zshrc) instead."
+  echo "If this is a false positive, commit with --no-verify."
+  exit 1
+fi
