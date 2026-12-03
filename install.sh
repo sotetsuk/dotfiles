@@ -97,6 +97,9 @@ if [[ ${CODESPACES:-} != true ]]; then
     fi
 fi
 
+# Block commits containing host names, private IPs or secrets (.githooks/pre-commit)
+git config core.hooksPath .githooks
+
 echo "#############################################################################"
 echo "# iterm2 utilities"
 echo "#############################################################################"

@@ -65,6 +65,10 @@ cw_repo="$(mktemp -d)"
 rm -rf "$cw_repo"
 echo "ok [cw worktreeinclude]"
 
+# Leak-check pre-commit hook is enabled for this repo
+test "$(git config core.hooksPath)" = .githooks
+echo "ok [pre-commit hook]"
+
 echo "-------------------------------"
 echo "All tests passed!"
 echo "-------------------------------"
