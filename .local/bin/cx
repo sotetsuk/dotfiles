@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Create a temporary git worktree, run Codex in it, then clean it up.
-# The Codex counterpart of cw. Codex runs in yolo mode (no approval prompts,
+# The Codex counterpart of cl. Codex runs in yolo mode (no approval prompts,
 # no sandbox) unless --no-yolo is given.
 
 set -euo pipefail
@@ -32,7 +32,7 @@ fi
 
 root="$(git rev-parse --show-toplevel)"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# Internal helper shared with cw; lives in libexec (sibling of bin), not on PATH.
+# Internal helper shared with cl; lives in libexec (sibling of bin), not on PATH.
 include_tool="$script_dir/../libexec/claude-worktree-include.sh"
 dir="$root/.codex/worktrees/$name"
 branch="worktree-$name"
@@ -76,7 +76,7 @@ trap 'exit 143' TERM
 # add` checks out tracked files only.
 "$include_tool" "$root" "$dir"
 
-# Unlike cw, no history seed/finish step is needed: Codex keeps one global
+# Unlike cl, no history seed/finish step is needed: Codex keeps one global
 # prompt history (~/.codex/history.jsonl) that is not keyed by directory, so
 # prompts are already shared between the repository and its worktrees.
 #

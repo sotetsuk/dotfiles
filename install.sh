@@ -75,7 +75,7 @@ dotfiles="
 .local/bin/compress_videos
 .local/bin/m2h
 .local/bin/gsync
-.local/bin/cw
+.local/bin/cl
 .local/bin/cx
 .local/libexec/claude-worktree-history.sh
 .local/libexec/claude-worktree-include.sh
@@ -85,6 +85,11 @@ mkdir -p ~/.local/bin ~/.local/libexec ~/.config/uv
 for dotfile in ${dotfiles}; do
     ln -sfnv $(pwd)/${dotfile} ~/${dotfile}
 done
+
+# clean up the link left dangling by the cw -> cl rename
+if [[ -L ~/.local/bin/cw && ! -e ~/.local/bin/cw ]]; then
+  rm -v ~/.local/bin/cw
+fi
 
 # Preserve the Git configuration supplied by Codespaces.
 if [[ ${CODESPACES:-} != true ]]; then
