@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Internal helper for `cw` -- NOT a public command.
-# Invoked by cw (which locates it via libexec/) to copy the gitignored paths
+# Internal helper for `cw` and `cx` -- NOT a public command.
+# Invoked by cw/cx (which locate it via libexec/) to copy the gitignored paths
 # listed in <repo-root>/.worktreeinclude into a freshly created worktree. This
 # mirrors `claude -w`, which honors .worktreeinclude so installed skills (and
 # any other listed untracked dirs) are available inside the worktree; plain
@@ -11,7 +11,7 @@ set -euo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-internal helper for cw; not intended to be run directly. usage:
+internal helper for cw/cx; not intended to be run directly. usage:
   libexec/claude-worktree-include.sh <repo-root> <worktree-dir>
 EOF
 }

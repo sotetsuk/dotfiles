@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Create a temporary git worktree, run Codex in it, then clean it up.
+# The Codex counterpart of cw. Codex runs in yolo mode (no approval prompts,
+# no sandbox) unless --no-yolo is given.
+
+set -euo pipefail
+
+yolo_flag=--dangerously-bypass-approvals-and-sandbox
+if [[ "${1:-}" == "--no-yolo" ]]; then
+  yolo_flag=
+  shift
+fi
+
+if [[ $# -gt 1 ]]; then
+  echo "usage: bin/cx [--no-yolo] [worktree-name]" >&2
+  exit 2
+fi
+
+name="${1:-wt-$(date +%s)}"
+
+case "$name" in
+  ''|*/*|.*|-*|*-|*..*|*@{*|*[!A-Za-z0-9._-]*)
+    echo "error: invalid worktree name: $name" >&2
+    exit 1
+    ;;
+esac
+
+if ! command -v codex >/dev/null 2>&1; then
+  echo "error: codex command not found in PATH" >&2
+  exit 1
+fi
+
+root="$(git rev-parse --show-toplevel)"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Internal helper shared with cw; lives in libexec (sibling of bin), not on PATH.
+include_tool="$script_dir/../libexec/claude-worktree-include.sh"
+dir="$root/.codex/worktrees/$name"
+branch="worktree-$name"
+codex_status=0
+cleaned_up=0
+
+if [[ -e "$dir" ]]; then
+  echo "error: worktree path already exists: $dir" >&2
+  exit 1
+fi
+
+# checkout.workers=0 parallelizes the checkout across all cores; the default
+# (1) checks out large repos sequentially and dominates cx startup time.
+git -c checkout.workers=0 worktree add "$dir" -b "$branch"
+
+cleanup() {
+  local status="$?"
+
+  if [[ "$cleaned_up" -eq 1 ]]; then
+    exit "$status"
+  fi
+  cleaned_up=1
+  trap - EXIT INT TERM
+
+  git worktree remove --force "$dir" || true
+  git branch -D "$branch" >/dev/null 2>&1 || true
+  # Drop the parent directories cx created, unless something else lives there.
+  rmdir "$root/.codex/worktrees" "$root/.codex" 2>/dev/null || true
+
+  if [[ "$status" -ne 0 ]]; then
+    exit "$status"
+  fi
+  exit "$codex_status"
+}
+
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Copy gitignored paths from .worktreeinclude into the worktree; `git worktree
+# add` checks out tracked files only.
+"$include_tool" "$root" "$dir"
+
+# Unlike cw, no history seed/finish step is needed: Codex keeps one global
+# prompt history (~/.codex/history.jsonl) that is not keyed by directory, so
+# prompts are already shared between the repository and its worktrees.
+#
+# --no-daemon ties the session to this process. With Codex's shared background
+# server, quitting only disconnects and a running turn would carry on inside
+# the worktree that cleanup is about to delete.
+(
+  cd "$dir"
+  codex --no-daemon ${yolo_flag:+"$yolo_flag"}
+) || codex_status="$?"
