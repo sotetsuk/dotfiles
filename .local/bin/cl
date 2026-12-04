@@ -5,7 +5,7 @@
 set -euo pipefail
 
 if [[ $# -gt 1 ]]; then
-  echo "usage: bin/cw [worktree-name]" >&2
+  echo "usage: bin/cl [worktree-name]" >&2
   exit 2
 fi
 
@@ -26,7 +26,7 @@ fi
 root="$(git rev-parse --show-toplevel)"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # claude-worktree-history.sh / claude-worktree-include.sh are internal helpers
-# for cw, not public commands, so they live in libexec (sibling of bin) rather
+# for cl, not public commands, so they live in libexec (sibling of bin) rather
 # than on PATH.
 history_tool="$script_dir/../libexec/claude-worktree-history.sh"
 include_tool="$script_dir/../libexec/claude-worktree-include.sh"
@@ -41,7 +41,7 @@ if [[ -e "$dir" ]]; then
 fi
 
 # checkout.workers=0 parallelizes the checkout across all cores; the default
-# (1) checks out large repos sequentially and dominates cw startup time.
+# (1) checks out large repos sequentially and dominates cl startup time.
 git -c checkout.workers=0 worktree add "$dir" -b "$branch"
 
 cleanup() {

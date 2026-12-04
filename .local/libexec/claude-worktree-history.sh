@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Internal helper for `cw` -- NOT a public command.
-# Invoked by cw (which locates it via libexec/) to share Claude Code prompt
+# Internal helper for `cl` -- NOT a public command.
+# Invoked by cl (which locates it via libexec/) to share Claude Code prompt
 # history between a repository and a temporary worktree. Not meant to be run
 # directly; the interface below may change without notice.
 
@@ -8,7 +8,7 @@ set -euo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-internal helper for cw; not intended to be run directly. usage:
+internal helper for cl; not intended to be run directly. usage:
   libexec/claude-worktree-history.sh seed <repo-root> <worktree-dir>
   libexec/claude-worktree-history.sh finish <repo-root> <worktree-dir>
 EOF
