@@ -76,6 +76,7 @@ dotfiles="
 .local/bin/m2h
 .local/bin/gsync
 .local/bin/cw
+.local/bin/cx
 .local/libexec/claude-worktree-history.sh
 .local/libexec/claude-worktree-include.sh
 "

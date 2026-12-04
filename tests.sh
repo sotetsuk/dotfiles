@@ -36,6 +36,7 @@ which it2ul
 # Original commands
 which tmx
 which cw
+which cx
 which screen-sharing
 screen-sharing --help >/dev/null
 
@@ -64,6 +65,26 @@ cw_repo="$(mktemp -d)"
 )
 rm -rf "$cw_repo"
 echo "ok [cw worktreeinclude]"
+
+# Functional test: cx runs codex in yolo mode inside a temporary worktree and
+# removes the worktree afterwards. A stub stands in for codex (absent on Ubuntu).
+cx_tmp="$(mktemp -d)"
+(
+  mkdir "$cx_tmp/bin" "$cx_tmp/repo"
+  printf '#!/bin/sh\necho "$PWD $*" > "%s/codex.log"\n' "$cx_tmp" > "$cx_tmp/bin/codex"
+  chmod +x "$cx_tmp/bin/codex"
+  cd "$cx_tmp/repo"
+  git init -q
+  git config user.email test@example.com
+  git config user.name test
+  git commit -q --allow-empty -m init
+  PATH="$cx_tmp/bin:$PATH" cx cx-test
+  grep -q '/repo/.codex/worktrees/cx-test --no-daemon --dangerously-bypass-approvals-and-sandbox$' "$cx_tmp/codex.log"
+  test ! -e .codex
+  test -z "$(git branch --list worktree-cx-test)"
+)
+rm -rf "$cx_tmp"
+echo "ok [cx worktree]"
 
 # Leak-check pre-commit hook is enabled for this repo
 test "$(git config core.hooksPath)" = .githooks
