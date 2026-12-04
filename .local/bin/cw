@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Create a temporary git worktree, run Claude Code in it, then clean it up.
+# Create a temporary git worktree, run Claude Code in it (with Remote Control
+# enabled), then clean it up.
 
 set -euo pipefail
 
@@ -74,7 +75,11 @@ trap 'exit 143' TERM
 
 "$history_tool" seed "$root" "$dir"
 
+# Remote Control is on by default, so the session can be picked up from
+# claude.ai/code or the mobile app while this process is alive. An explicit
+# worktree name doubles as the session title; without one, Claude titles the
+# session from the first prompt.
 (
   cd "$dir"
-  CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1 claude
+  CLAUDE_CODE_FORCE_SESSION_PERSISTENCE=1 claude --remote-control ${1:+"$1"}
 ) || claude_status="$?"
