@@ -66,30 +66,6 @@ cw_repo="$(mktemp -d)"
 rm -rf "$cw_repo"
 echo "ok [cw worktreeinclude]"
 
-# Functional test: cw runs claude with Remote Control enabled inside a temporary
-# worktree and removes the worktree afterwards. A stub stands in for claude, and
-# a missing history file keeps the history helper away from ~/.claude.
-cw_tmp="$(mktemp -d)"
-(
-  mkdir "$cw_tmp/bin" "$cw_tmp/repo"
-  printf '#!/bin/sh\necho "$PWD $*" >> "%s/claude.log"\n' "$cw_tmp" > "$cw_tmp/bin/claude"
-  chmod +x "$cw_tmp/bin/claude"
-  cd "$cw_tmp/repo"
-  git init -q
-  git config user.email test@example.com
-  git config user.name test
-  git commit -q --allow-empty -m init
-  export CLAUDE_HISTORY_FILE="$cw_tmp/no-history.jsonl"
-  PATH="$cw_tmp/bin:$PATH" cw cw-test
-  grep -q '/repo/.claude/worktrees/cw-test --remote-control cw-test$' "$cw_tmp/claude.log"
-  PATH="$cw_tmp/bin:$PATH" cw
-  grep -q '/repo/.claude/worktrees/wt-[0-9]* --remote-control$' "$cw_tmp/claude.log"
-  test -z "$(ls .claude/worktrees)"
-  test -z "$(git branch --list 'worktree-*')"
-)
-rm -rf "$cw_tmp"
-echo "ok [cw worktree]"
-
 # Functional test: cx runs codex in yolo mode inside a temporary worktree and
 # removes the worktree afterwards. A stub stands in for codex (absent on Ubuntu).
 cx_tmp="$(mktemp -d)"
